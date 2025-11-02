@@ -1,0 +1,48 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        GIT_USERNAME: ${GIT_USERNAME}
+        GIT_EMAIL: ${GIT_EMAIL}
+    container_name: linkedin_banner_api
+    command: [
+      "python", "-m", "debugpy", "--listen", "0.0.0.0:5678",
+      "-m", "fastapi", "dev", "app/main.py", "--host", "0.0.0.0", "--port", "8000"
+    ]
+    volumes:
+      - .:/app
+      - ./app/uploads:/uploads
+    env_file:
+      - .env
+    depends_on:
+      - db
+    ports:
+      - "8000:8000"
+      - "5678:5678"
+    networks:
+      - backend
+
+  db:
+    image: postgres:15
+    container_name: linkedin_banner_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+networks:
+  backend:
+    name: linkedin_backend
+    driver: bridge
+
+volumes:
+  postgres_data:
